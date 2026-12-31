@@ -10,27 +10,27 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-- name: Checkout repo
+      - name: Checkout repo
         uses: actions/checkout@v4
 
-- name: Setup Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-- name: Setup JDK
+      - name: Setup JDK
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '21'
 
-- name: Install Capacitor
+      - name: Install Capacitor
         run: |
           npm init -y
           npm install @capacitor/core @capacitor/android
           npm install -D @capacitor/cli
 
-- name: Prepare www folder
+      - name: Prepare www folder
         run: |
           mkdir -p www
           HTML_FILE=$(find . -maxdepth 4 -iname "index.html" -not -path "./node_modules/*" -not -path "./www/*" -not -path "./.git/*" | head -n 1)
@@ -43,33 +43,26 @@ jobs:
             exit 1
           fi
 
-- name: Create capacitor config
+      - name: Create capacitor config
         run: |
-          cat > capacitor.config.json << 'EOF'
-          {
-            "appId": "org.thelastcoin.game",
-            "appName": "The Last Coin",
-            "webDir": "www",
-            "bundledWebRuntime": false
-          }
-          EOF
+          echo '{"appId":"org.thelastcoin.game","appName":"The Last Coin","webDir":"www","bundledWebRuntime":false}' > capacitor.config.json
 
-- name: Add Android platform
+      - name: Add Android platform
         run: npx cap add android
 
-- name: Sync Capacitor
+      - name: Sync Capacitor
         run: npx cap sync android
 
-- name: Grant execute permission for gradlew
+      - name: Grant execute permission for gradlew
         run: chmod +x android/gradlew
 
-- name: The Last Coin APK
+      - name: Build Debug APK
         working-directory: android
         run: ./gradlew assembleDebug
 
-- name: Upload APK artifact
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: the-last-coin-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-```[cite: 1]
+          
