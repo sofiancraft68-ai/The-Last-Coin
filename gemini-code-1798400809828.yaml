@@ -1,0 +1,81 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install Capacitor
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/android
+          npm install -D @capacitor/cli
+
+      - name: Prepare www folder
+        run: |
+          mkdir -p www
+          HTML_FILE=$(find . -maxdepth 4 -iname "index.html" -not -path "./node_modules/*" -not -path "./www/*" -not -path "./.git/*" | head -n 1)
+          if [ -n "$HTML_FILE" ]; then
+            echo "Found: $HTML_FILE"
+            cp "$HTML_FILE" www/index.html
+          else
+            echo "ERROR: index.html not found anywhere in the repo! Files present:"
+            ls -la
+            exit 1
+          fi
+
+      - name: Create capacitor config
+        run: |
+          cat > capacitor.config.json << 'EOF'
+          {
+            "appId": "com.horizonracing.game",
+            "appName": "Horizon Racing",
+            "webDir": "www",
+            "bundledWebRuntime": false
+          }
+          EOF
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x android/gradlew
+
+      - name: Horizon Racing APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: craft-runner-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+```[cite: 1]
+
+### ماذا سيفعل هذا التعديل؟
+* إذا كان `index.html` في مجلد فرعي أو مكتوباً بحرف كبير (`Index.html`)، سيجده تلقائياً وينسخه إلى `www/index.html` ويكمل البناء.
+* إذا لم يكن ملف `index.html` مرفوعاً في المستودع أصلاً، سيطبع لك قائمة الملفات الموجودة في الـ Log (`Files present:`) حتى تعرف بالضبط ما الذي ينقصك.
+
+**ملاحظة سريعة:** إذا كان لديك ملفات أخرى بجانب `index.html` (مثل ملفات CSS أو JS أو صور)، أخبرني وسأعدّل لك الأمر لينسخ كامل المجلد بدلاً من ملف `index.html` فقط.
